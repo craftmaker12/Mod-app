@@ -27,6 +27,18 @@ dependencies {
             path.split("/").all { it.matches(Regex("[A-Za-z0-9._-]+")) && it != "." && it != ".." }
     }
 
+    /** Text files worth sending to the AI when editing a repo. */
+    fun isRelevant(path: String): Boolean {
+        val inScope = listOf("src/", "behavior_pack/", "resource_pack/").any { path.startsWith(it) } ||
+            path == "build.gradle" || path.endsWith("fabric.mod.json")
+        val text = path.substringAfterLast('.') in
+            listOf("java", "json", "mcfunction", "lang", "mcmeta", "gradle", "txt", "accesswidener")
+        return inScope && text
+    }
+
+    /** Paths the AI may write in an existing repo; never workflows. */
+    fun isEditable(path: String, fabric: Boolean) = isAllowed(path, fabric) || (fabric && path == "build.gradle")
+
     /**
      * Combines AI files with the fixed build files (fabric) or manifests (bedrock).
      * [starter] is the fabric() or bedrock() result; workflows stay last.

@@ -13,6 +13,11 @@
             <EditText android:id="@+id/modelInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Model Name" android:inputType="textNoSuggestions" />
         </LinearLayout>
         <Button android:id="@+id/saveKeyButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Save Key" />
+        <RadioGroup android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <RadioButton android:id="@+id/createMode" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="48dp" android:checked="true" android:text="Create New Repo" />
+            <RadioButton android:id="@+id/updateMode" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="48dp" android:text="Update Existing Repo" />
+        </RadioGroup>
+        <Spinner android:id="@+id/repoSpinner" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:visibility="gone" />
         <Spinner android:id="@+id/typeSpinner" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:entries="@array/project_types"/>
         <androidx.appcompat.widget.SwitchCompat android:id="@+id/geckoSwitch" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Enable GeckoLib 4 (3D Animations &amp; Bosses)"/>
         <EditText android:id="@+id/repoInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Repo Name" android:inputType="textNoSuggestions" />
@@ -22,6 +27,9 @@
         <TextView android:id="@+id/buildText" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical" android:visibility="gone"/>
         <Button android:id="@+id/checkButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Check &amp; Download Mod" android:visibility="gone"/>
         <TextView android:id="@+id/errorText" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textIsSelectable="true" android:typeface="monospace" android:textSize="12sp" android:textColor="#FFB4AB" android:background="#4A1414" android:padding="12dp" android:visibility="gone"/>
-        <Button android:id="@+id/copyButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Copy Error" android:visibility="gone"/>
+        <LinearLayout android:id="@+id/errorActions" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:visibility="gone">
+            <Button android:id="@+id/copyButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="48dp" android:text="Copy Error" />
+            <Button android:id="@+id/fixButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="48dp" android:text="Auto-Fix Error with AI" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

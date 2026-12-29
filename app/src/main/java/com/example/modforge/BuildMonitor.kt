@@ -10,7 +10,7 @@ import java.util.zip.ZipInputStream
 
 sealed class BuildState {
     class Running(val status: String) : BuildState()
-    class Failed(val conclusion: String, val log: String) : BuildState()
+    class Failed(val conclusion: String, val log: String, val fullLog: String) : BuildState()
     class Success(val runId: Long) : BuildState()
 }
 
@@ -28,7 +28,8 @@ class BuildMonitor(private val token: String, private val repo: String, private 
         val runId = run.getLong("id")
         if (conclusion == "success") return BuildState.Success(runId)
         val log = runCatching { failedLog(runId) }.getOrElse { "Could not read log: ${it.message}" }
-        return BuildState.Failed(conclusion, log)
+        // The screen shows 15 lines; the AI gets more so it can see the compiler errors.
+        return BuildState.Failed(conclusion, tail(log, 15), tail(log, 200))
     }
 
     private fun failedLog(runId: Long): String {
@@ -37,7 +38,7 @@ class BuildMonitor(private val token: String, private val repo: String, private 
             val job = jobs.getJSONObject(i)
             if (job.optString("conclusion") != "success") {
                 val bytes = Http.githubBytes(token, "$api/jobs/${job.getLong("id")}/logs")
-                return tail(String(bytes, Charsets.UTF_8))
+                return String(bytes, Charsets.UTF_8)
             }
         }
         return "No failed job found"
@@ -91,14 +92,14 @@ class BuildMonitor(private val token: String, private val repo: String, private 
     }
 
     companion object {
-        /** Last 15 lines up to the first error marker, skipping GitHub's cleanup steps. */
-        fun tail(log: String): String {
+        /** Last [count] lines up to the first error marker, skipping GitHub's cleanup steps. */
+        fun tail(log: String, count: Int): String {
             val lines = log.trimEnd().lines().map {
                 it.replace(Regex("^\\S+Z "), "").replace(Regex("\u001B\\[[0-9;]*m"), "")
             }
             val error = lines.indexOfFirst { it.startsWith("##[error]") }
             val end = if (error >= 0) error + 1 else lines.size
-            return lines.subList(0, end).takeLast(15).joinToString("\n")
+            return lines.subList(0, end).takeLast(count).joinToString("\n")
         }
     }
 }

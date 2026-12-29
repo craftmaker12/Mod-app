@@ -9,15 +9,19 @@ import android.text.TextWatcher
 import android.util.Base64
 import android.view.View
 import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.RadioButton
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
+import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -25,7 +29,7 @@ private const val DEFAULT_MODEL = "qwen/qwen-2.5-coder-32b-instruct:free"
 
 class MainActivity : AppCompatActivity() {
     private var connectedToken: String? = null
-    private var busy = false
+    private var failedLog = ""
 
     /** Bumped to stop the running monitor thread. */
     private val monitorId = AtomicInteger()
@@ -56,6 +60,12 @@ class MainActivity : AppCompatActivity() {
         val errorText = findViewById<TextView>(R.id.errorText)
         val copyButton = findViewById<Button>(R.id.copyButton)
 
+        val createMode = findViewById<RadioButton>(R.id.createMode)
+        val updateMode = findViewById<RadioButton>(R.id.updateMode)
+        val repoSpinner = findViewById<Spinner>(R.id.repoSpinner)
+        val fixButton = findViewById<Button>(R.id.fixButton)
+        val errorActions = findViewById<LinearLayout>(R.id.errorActions)
+
         tokenInput.setText(prefs.getString("token", ""))
         keyInput.setText(prefs.getString("gemini_key", ""))
         orKeyInput.setText(prefs.getString("openrouter_key", ""))
@@ -74,13 +84,13 @@ class MainActivity : AppCompatActivity() {
 
         fun hideError() {
             errorText.visibility = View.GONE
-            copyButton.visibility = View.GONE
+            errorActions.visibility = View.GONE
         }
 
         fun setBusy(value: Boolean) {
-            busy = value
             listOf<View>(tokenInput, connectButton, providerSpinner, keyInput, orKeyInput, modelInput,
-                saveKeyButton, typeSpinner, geckoSwitch, repoInput, ideaInput, suggestButton)
+                saveKeyButton, typeSpinner, geckoSwitch, repoInput, ideaInput, suggestButton,
+                createMode, updateMode, repoSpinner, checkButton, fixButton, copyButton)
                 .forEach { it.isEnabled = !value }
             createButton.isEnabled = !value && connectedToken != null
         }
@@ -102,8 +112,43 @@ class MainActivity : AppCompatActivity() {
             prefs.edit().putInt("provider", position).apply()
         }
         onSelected(typeSpinner) { position ->
-            geckoSwitch.visibility = if (position == 0) View.VISIBLE else View.GONE
+            geckoSwitch.visibility = if (position == 0 || updateMode.isChecked) View.VISIBLE else View.GONE
         }
+
+        fun loadRepos() {
+            val token = connectedToken ?: return
+            setBusy(true)
+            show("Loading repositories...", Color.LTGRAY)
+            Thread {
+                val result = runCatching {
+                    val url = "https://api.github.com/user/repos?sort=updated&per_page=50"
+                    val array = JSONArray(String(Http.githubBytes(token, url), Charsets.UTF_8))
+                    List(array.length()) { array.getJSONObject(it).getString("full_name") }
+                }
+                runOnUiThread {
+                    result.onSuccess {
+                        repoSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, it)
+                        show("${it.size} repositories loaded", Color.GREEN)
+                    }.onFailure { show("Error: ${it.message}", Color.RED) }
+                    setBusy(false)
+                }
+            }.start()
+        }
+
+        fun applyMode() {
+            val update = updateMode.isChecked
+            repoInput.visibility = if (update) View.GONE else View.VISIBLE
+            repoSpinner.visibility = if (update) View.VISIBLE else View.GONE
+            geckoSwitch.visibility =
+                if (update || typeSpinner.selectedItemPosition == 0) View.VISIBLE else View.GONE
+            createButton.text = if (update) "Update & Push" else "Create & Push"
+        }
+        createMode.setOnClickListener { applyMode() }
+        updateMode.setOnClickListener {
+            applyMode()
+            loadRepos()
+        }
+        applyMode()
 
         saveKeyButton.setOnClickListener {
             prefs.edit()
@@ -169,9 +214,10 @@ class MainActivity : AppCompatActivity() {
                             is BuildState.Failed -> {
                                 post {
                                     showBuild("Build: completed -> ${state.conclusion}", Color.RED)
+                                    failedLog = state.fullLog
                                     errorText.text = state.log
                                     errorText.visibility = View.VISIBLE
-                                    copyButton.visibility = View.VISIBLE
+                                    errorActions.visibility = View.VISIBLE
                                 }
                                 return@Thread
                             }
@@ -208,6 +254,56 @@ class MainActivity : AppCompatActivity() {
 
         checkButton.setOnClickListener { monitor() }
 
+        /** Lets the AI edit [repo] for [task], pushes the result and watches the new build. */
+        fun editRepo(repo: String, task: String, gecko: Boolean, config: AiConfig) {
+            val token = connectedToken ?: return
+            monitorId.incrementAndGet()
+            setBusy(true)
+            show("Reading $repo...", Color.LTGRAY)
+            Thread {
+                var pushing = false
+                val result = runCatching {
+                    val editor = RepoEditor(token, repo)
+                    editor.load()
+                    val current = editor.files.mapValues { it.value.content }
+                    val useGecko = gecko && editor.fabric
+                    runOnUiThread { show("Generating changes with AI...", Color.LTGRAY) }
+                    var ai = Ai.edit(config, editor.fabric, useGecko, current, task)
+                    // Add GeckoLib to the build once, whether or not the AI touched these files.
+                    if (useGecko && current["build.gradle"]?.contains("geckolib") == false) {
+                        val needed = listOf("build.gradle", "src/main/resources/fabric.mod.json")
+                        val merged = needed.mapNotNull { path ->
+                            (ai[path] ?: current[path])?.let { path to it }
+                        }
+                        ai = ai + addGeckoLib(merged)
+                    }
+                    val changes = editor.changes(ai)
+                    if (changes.isEmpty()) throw IOException("AI made no changes")
+                    runOnUiThread { show("Pushing ${changes.size} files...", Color.LTGRAY) }
+                    pushing = true
+                    editor.push(changes)
+                }
+                runOnUiThread {
+                    setBusy(false)
+                    result.onSuccess {
+                        prefs.edit().putString("build_repo", repo).putString("build_sha", it).apply()
+                        show("Done!\nhttps://github.com/$repo", Color.GREEN)
+                        monitor()
+                    }.onFailure {
+                        val partial = if (pushing) "\nSome files may already be pushed" else ""
+                        show("Error: ${it.message}$partial", Color.RED)
+                    }
+                }
+            }.start()
+        }
+
+        fixButton.setOnClickListener {
+            val repo = prefs.getString("build_repo", null) ?: return@setOnClickListener
+            val config = aiConfig() ?: return@setOnClickListener
+            val task = "The GitHub Actions build failed. Fix the compilation or JSON errors.\nBuild log:\n$failedLog"
+            editRepo(repo, task, false, config)
+        }
+
         copyButton.setOnClickListener {
             val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("Build error", errorText.text))
@@ -223,6 +319,7 @@ class MainActivity : AppCompatActivity() {
                     connectedToken = null
                     createButton.isEnabled = false
                     stopMonitor()
+                    repoSpinner.adapter = null
                     show("Not connected", Color.LTGRAY)
                 }
             }
@@ -230,6 +327,18 @@ class MainActivity : AppCompatActivity() {
 
         createButton.setOnClickListener {
             val token = connectedToken ?: return@setOnClickListener
+            if (updateMode.isChecked) {
+                val repo = repoSpinner.selectedItem as? String
+                val feature = ideaInput.text.toString().trim()
+                if (repo == null || feature.isEmpty()) {
+                    show(if (repo == null) "Select a repo" else "Mod Idea is empty", Color.RED)
+                    return@setOnClickListener
+                }
+                val config = aiConfig() ?: return@setOnClickListener
+                stopMonitor()
+                editRepo(repo, "New feature request:\n$feature", geckoSwitch.isChecked, config)
+                return@setOnClickListener
+            }
             val name = repoInput.text.toString().trim()
             if (name.isEmpty()) {
                 show("Repo Name is empty", Color.RED)
@@ -318,6 +427,7 @@ class MainActivity : AppCompatActivity() {
                     if (connectedToken != null && prefs.getString("build_sha", null) != null) {
                         checkButton.visibility = View.VISIBLE
                     }
+                    if (updateMode.isChecked) loadRepos()
                 }
             }.start()
         }
