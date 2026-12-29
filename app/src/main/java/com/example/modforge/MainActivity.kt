@@ -64,6 +64,7 @@ class MainActivity : AppCompatActivity() {
         val updateMode = findViewById<RadioButton>(R.id.updateMode)
         val repoSpinner = findViewById<Spinner>(R.id.repoSpinner)
         val fixButton = findViewById<Button>(R.id.fixButton)
+        val claudeButton = findViewById<Button>(R.id.claudeButton)
         val errorActions = findViewById<LinearLayout>(R.id.errorActions)
 
         tokenInput.setText(prefs.getString("token", ""))
@@ -90,7 +91,7 @@ class MainActivity : AppCompatActivity() {
         fun setBusy(value: Boolean) {
             listOf<View>(tokenInput, connectButton, providerSpinner, keyInput, orKeyInput, modelInput,
                 saveKeyButton, typeSpinner, geckoSwitch, repoInput, ideaInput, suggestButton,
-                createMode, updateMode, repoSpinner, checkButton, fixButton, copyButton)
+                createMode, updateMode, repoSpinner, checkButton, fixButton, copyButton, claudeButton)
                 .forEach { it.isEnabled = !value }
             createButton.isEnabled = !value && connectedToken != null
         }
@@ -308,6 +309,18 @@ class MainActivity : AppCompatActivity() {
             val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("Build error", errorText.text))
             Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show()
+        }
+
+        claudeButton.setOnClickListener {
+            val repo = prefs.getString("build_repo", null) ?: return@setOnClickListener
+            val log = failedLog.lines().takeLast(20).joinToString("\n")
+            val prompt = "Fix the GitHub Actions build error in https://github.com/$repo\n\n" +
+                "Error Log:\n$log\n\n" +
+                "Inspect the repository files, fix the compilation/JSON issues, and push the corrected " +
+                "code directly. DO NOT wait for the build after pushing."
+            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("Claude fix prompt", prompt))
+            Toast.makeText(this, "Claude fix prompt copied!", Toast.LENGTH_SHORT).show()
         }
 
         // Editing the token invalidates the current connection.
