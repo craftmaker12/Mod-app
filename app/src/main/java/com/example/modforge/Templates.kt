@@ -3,8 +3,40 @@ package com.example.modforge
 /** Starter files as (path, content). Workflows come last so the first run sees every file. */
 object Templates {
 
+    fun modId(repo: String) = "mod_" + repo.lowercase().replace(Regex("[^a-z0-9_]"), "_").take(60)
+
+    /** AI output may only write source and pack files, never build scripts or workflows. */
+    fun isAllowed(path: String, fabric: Boolean): Boolean {
+        val roots = if (fabric) {
+            listOf("src/main/java/", "src/main/resources/")
+        } else {
+            listOf("behavior_pack/", "resource_pack/")
+        }
+        return roots.any { path.startsWith(it) } &&
+            path.split("/").all { it.matches(Regex("[A-Za-z0-9._-]+")) && it != "." && it != ".." }
+    }
+
+    /**
+     * Combines AI files with the fixed build files (fabric) or manifests (bedrock).
+     * [starter] is the fabric() or bedrock() result; workflows stay last.
+     */
+    fun merge(starter: List<Pair<String, String>>, ai: Map<String, String>, fabric: Boolean): List<Pair<String, String>> {
+        val generated = ai.filterKeys { isAllowed(it, fabric) && !it.endsWith("/manifest.json") }
+        require(generated.size <= 40) { "Gemini returned too many files" }
+        if (fabric) {
+            require("src/main/resources/fabric.mod.json" in generated && generated.keys.any { it.endsWith(".java") }) {
+                "Gemini response is missing fabric.mod.json or Java code"
+            }
+        } else {
+            require(generated.isNotEmpty()) { "Gemini returned no usable files" }
+        }
+        val (workflow, fixed) = starter.filterNot { fabric && it.first.startsWith("src/") }
+            .partition { it.first.startsWith(".github/") }
+        return fixed + generated.toList() + workflow
+    }
+
     fun fabric(repo: String): List<Pair<String, String>> {
-        val id = "mod_" + repo.lowercase().replace(Regex("[^a-z0-9_]"), "_").take(60)
+        val id = modId(repo)
         return listOf(
             "settings.gradle" to """
                 pluginManagement {
@@ -35,6 +67,7 @@ object Templates {
                     minecraft "com.mojang:minecraft:1.20.1"
                     mappings "net.fabricmc:yarn:1.20.1+build.10:v2"
                     modImplementation "net.fabricmc:fabric-loader:0.16.10"
+                    modImplementation "net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1"
                 }
 
                 java {

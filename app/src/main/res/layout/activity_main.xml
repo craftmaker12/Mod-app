@@ -4,6 +4,8 @@
         <EditText android:id="@+id/tokenInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="GitHub Token" android:inputType="textPassword" />
         <Button android:id="@+id/connectButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Connect" />
         <TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Not connected" android:gravity="center_vertical" />
+        <EditText android:id="@+id/keyInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Gemini API Key" android:inputType="textPassword" />
+        <Button android:id="@+id/saveKeyButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Save Key" />
         <Spinner android:id="@+id/typeSpinner" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:entries="@array/project_types" />
         <EditText android:id="@+id/repoInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Repo Name" android:inputType="textNoSuggestions" />
         <EditText android:id="@+id/ideaInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Mod Idea" android:inputType="textMultiLine" android:minLines="5" android:gravity="top" />
