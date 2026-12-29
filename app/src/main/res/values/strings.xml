@@ -3,4 +3,8 @@
         <item>Minecraft Java Fabric 1.20.1</item>
         <item>Bedrock Add-on</item>
     </string-array>
+    <string-array name="providers">
+        <item>Google Gemini</item>
+        <item>OpenRouter</item>
+    </string-array>
 </resources>

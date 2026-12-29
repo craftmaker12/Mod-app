@@ -3,12 +3,25 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
         <EditText android:id="@+id/tokenInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="GitHub Token" android:inputType="textPassword" />
         <Button android:id="@+id/connectButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Connect" />
-        <TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Not connected" android:gravity="center_vertical" />
-        <EditText android:id="@+id/keyInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Gemini API Key" android:inputType="textPassword" />
+        <TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Not connected" android:gravity="center_vertical"/>
+        <Spinner android:id="@+id/providerSpinner" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:entries="@array/providers"/>
+        <LinearLayout android:id="@+id/geminiSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" >
+            <EditText android:id="@+id/keyInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Gemini API Key" android:inputType="textPassword" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/openRouterSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <EditText android:id="@+id/orKeyInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="OpenRouter API Key" android:inputType="textPassword" />
+            <EditText android:id="@+id/modelInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Model Name" android:inputType="textNoSuggestions" />
+        </LinearLayout>
         <Button android:id="@+id/saveKeyButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Save Key" />
-        <Spinner android:id="@+id/typeSpinner" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:entries="@array/project_types" />
+        <Spinner android:id="@+id/typeSpinner" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:entries="@array/project_types"/>
+        <androidx.appcompat.widget.SwitchCompat android:id="@+id/geckoSwitch" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Enable GeckoLib 4 (3D Animations &amp; Bosses)"/>
         <EditText android:id="@+id/repoInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Repo Name" android:inputType="textNoSuggestions" />
-        <EditText android:id="@+id/ideaInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Mod Idea" android:inputType="textMultiLine" android:minLines="5" android:gravity="top" />
-        <Button android:id="@+id/createButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Create &amp; Push" android:enabled="false" />
+        <EditText android:id="@+id/ideaInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Mod Idea" android:inputType="textMultiLine" android:minLines="5" android:gravity="top"/>
+        <Button android:id="@+id/suggestButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Suggest Epic Idea" />
+        <Button android:id="@+id/createButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Create &amp; Push" android:enabled="false"/>
+        <TextView android:id="@+id/buildText" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical" android:visibility="gone"/>
+        <Button android:id="@+id/checkButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Check &amp; Download Mod" android:visibility="gone"/>
+        <TextView android:id="@+id/errorText" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textIsSelectable="true" android:typeface="monospace" android:textSize="12sp" android:textColor="#FFB4AB" android:background="#4A1414" android:padding="12dp" android:visibility="gone"/>
+        <Button android:id="@+id/copyButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Copy Error" android:visibility="gone"/>
     </LinearLayout>
 </ScrollView>

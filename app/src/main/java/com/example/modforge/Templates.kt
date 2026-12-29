@@ -3,6 +3,17 @@ package com.example.modforge
 /** Starter files as (path, content). Workflows come last so the first run sees every file. */
 object Templates {
 
+    val GECKO_GRADLE = """
+
+repositories {
+    maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' }
+}
+
+dependencies {
+    modImplementation "software.bernie.geckolib:geckolib-fabric-1.20.1:4.4.4"
+}
+"""
+
     fun modId(repo: String) = "mod_" + repo.lowercase().replace(Regex("[^a-z0-9_]"), "_").take(60)
 
     /** AI output may only write source and pack files, never build scripts or workflows. */
